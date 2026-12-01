@@ -157,3 +157,46 @@ func TestGetPackageName(t *testing.T) {
 		})
 	}
 }
+
+func TestConvertSpecNoContentResponse(t *testing.T) {
+	const input = `{
+  "swagger": "2.0",
+  "info": {"title": "t", "description": "d", "version": "1"},
+  "tags": [{"name": "Test", "description": "Test"}],
+  "paths": {
+    "/things/{id}": {
+      "delete": {
+        "operationId": "DeleteThing",
+        "tags": ["Test"],
+        "parameters": [
+          {"name": "id", "in": "path", "required": true, "type": "string"}
+        ],
+        "responses": {
+          "204": {"description": "No Content"},
+          "default": {"description": "Error"}
+        }
+      }
+    }
+  }
+}`
+
+	var spec *openapi.Swagger
+	if err := json.Unmarshal([]byte(input), &spec); err != nil {
+		t.Fatalf("unmarshal failed: %s", err)
+	}
+
+	api := ConvertSpec(spec)
+
+	if len(api.Sections) != 1 || len(api.Sections[0].Endpoints) != 1 {
+		t.Fatalf("expected one section with one endpoint, got %+v", api.Sections)
+	}
+
+	exp := Type{
+		Kind:        KindStruct,
+		Name:        "DeleteThingResponse",
+		StructProps: &StructProps{},
+	}
+	if got := api.Sections[0].Endpoints[0].Response; !cmp.Equal(exp, got) {
+		t.Errorf("response differs:\n%s", cmp.Diff(exp, got))
+	}
+}
