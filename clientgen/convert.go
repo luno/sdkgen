@@ -69,6 +69,14 @@ func convertFunc(spec *openapi.Swagger, api *API, method, path string,
 		e.Request = convertSchema(spec, api, id+"Request", requestSchema, seen)
 	}
 
+	// Endpoints without a body (e.g. 204 No Content) get an empty response
+	// struct so generators can treat every endpoint uniformly.
+	e.Response = Type{
+		Kind:        KindStruct,
+		Name:        id + "Response",
+		StructProps: &StructProps{},
+	}
+
 	for code, r := range op.Responses.StatusCodeResponses {
 		if code != http.StatusOK {
 			continue
