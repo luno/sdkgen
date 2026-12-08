@@ -133,7 +133,14 @@ func typename(t clientgen.Type, inComment bool) string {
 		return t.Name
 	case clientgen.KindArray:
 		if inComment {
-			return "\\Luno\\Types\\" + typename(t.ArrayProps.Type, true) + "[]"
+			elem := typename(t.ArrayProps.Type, true)
+			// Only generated structs live in the Luno\Types namespace. Scalar
+			// element types must stay bare, otherwise JsonMapper tries to
+			// instantiate a class such as \Luno\Types\string.
+			if t.ArrayProps.Type.Kind == clientgen.KindStruct {
+				elem = "\\Luno\\Types\\" + elem
+			}
+			return elem + "[]"
 		}
 		return "array"
 	case clientgen.KindTimestamp:
